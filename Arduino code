@@ -1,0 +1,46 @@
+#include <Servo.h>
+
+// Pin assignments
+const int ldrLeftPin = A0;
+const int ldrRightPin = A1;
+const int ldrNightPin = A2;
+const int servoPin = 9;
+const int ledPin = 13;
+
+// Threshold value for night detection (tune as needed)
+const int nightThreshold = 600; // Higher number = more sensitive to darkness
+Servo panelServo;
+
+void setup() {
+  panelServo.attach(servoPin);
+  pinMode(ledPin, OUTPUT);
+  // Optional: initialize servo to center position
+  panelServo.write(90);
+}
+
+void loop() {
+  // --- Sun Tracker ---
+  int leftValue = analogRead(ldrLeftPin);
+  int rightValue = analogRead(ldrRightPin);
+
+  // Basic logic: rotate toward brighter LDR
+  int diff = leftValue - rightValue;
+  static int angle = 90;
+
+  if (diff > 100 && angle < 180) {  // left side brighter
+    angle += 2;   // move right
+  } else if (diff < -100 && angle > 0) { // right side brighter
+    angle -= 2;   // move left
+  }
+  panelServo.write(angle);
+
+  // --- Night Light Logic ---
+  int nightValue = analogRead(ldrNightPin);
+  if (nightValue < nightThreshold) {
+    digitalWrite(ledPin, HIGH); // It's DARK: turn on LED
+  } else {
+    digitalWrite(ledPin, LOW);  // It's DAY: turn off LED
+  }
+
+  delay(100); // Delay for stability
+}
